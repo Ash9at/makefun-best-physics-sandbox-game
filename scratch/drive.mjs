@@ -103,7 +103,40 @@ async function main() {
     console.log('boot:', JSON.stringify(boot));
     if (!boot.hasSpan) throw new Error('SPAN missing — game did not boot');
 
-    if (mode === 'verify') {
+    if (mode === 'probe') {
+      const scenario = process.argv[3] || 'weak';
+      const setup = {
+        weak: `SPAN.demoWeakBridge();`,
+        weakload: `SPAN.demoWeakBridge(); SPAN.debugAddWeight(640, 592); SPAN.debugAddWeight(640, 540);`,
+        cover1: `SPAN.demoBridge(); SPAN.debugAddWeight(640, 592); SPAN.run();`,
+        cover2: `SPAN.demoBridge(); SPAN.debugAddWeight(640, 592); SPAN.debugAddWeight(640, 540); SPAN.run();`,
+        cover3: `SPAN.demoBridge(); SPAN.debugAddWeight(612, 592); SPAN.debugAddWeight(668, 592); SPAN.debugAddWeight(640, 540); SPAN.run();`,
+        lean: `SPAN.demoLeanBridge(); SPAN.run();`,
+        leanw: `SPAN.demoLeanBridge(); SPAN.debugAddWeight(640, 592); SPAN.run();`
+      }[scenario];
+      if (setup) await cdp.eval(setup);
+      if (scenario === 'impact') {
+        // Truck onto the span, then drop a weight on the deck and watch the
+        // strain spike step by step.
+        await cdp.eval(`SPAN.demoBridge(); SPAN.run();`);
+        let st = null;
+        for (let i = 0; i < 40; i++) { st = await cdp.eval(`SPAN.stepN(10)`); if (st.truckX >= 560) break; }
+        console.log('pre-drop', JSON.stringify(st));
+        await cdp.eval(`SPAN.debugAddWeight(640, 520);`);
+        for (let i = 0; i < 30; i++) {
+          st = await cdp.eval(`SPAN.stepN(1)`);
+          console.log('impact step', i, 'maxStrain', st.maxStrain, 'constraints', st.constraints, 'truckX', st.truckX, 'truckY', st.truckY);
+        }
+        console.log('page errors:', cdp.errors.length);
+        return;
+      }
+      for (let i = 0; i < 30; i++) {
+        const st = await cdp.eval(`SPAN.stepN(10)`);
+        console.log(scenario, JSON.stringify(st));
+        if (st.result || st.broken > 0) break;
+      }
+      console.log('page errors:', cdp.errors.length, cdp.errors.slice(0, 3));
+    } else if (mode === 'verify') {
       // 1. Demo bridge holds under the truck (crossing takes ~5 s).
       await cdp.eval(`SPAN.demoBridge(); SPAN.run();`);
       const s1 = await cdp.eval(`SPAN.stepN(360)`);
@@ -122,21 +155,35 @@ async function main() {
       console.log('machine after 2s:', JSON.stringify(s4));
       const errs = cdp.errors.concat(boot.errors || []);
       console.log('page errors:', errs.length, errs.slice(0, 5));
-      const ok = s1.result && s1.result.win && s2.broken >= 0 && s2.result && !s2.result.win && s3.result && s3.result.win && errs.length === 0;
+      const ok = s1.result && s1.result.win && s2.broken >= 1 && s2.result && !s2.result.win && s3.result && s3.result.win && errs.length === 0;
       console.log(ok ? 'VERIFY PASS' : 'VERIFY FAIL');
       process.exitCode = ok ? 0 : 1;
     } else {
       // Screenshots.
       fs.mkdirSync(SHOTS, { recursive: true });
-      // 1-cover: bridge, truck mid-span on the deck, stress overlay on.
-      await cdp.eval(`SPAN.demoBridge(); SPAN.hideTitle(); SPAN.run(); document.getElementById('btn-stress').click();`);
-      await cdp.eval(`SPAN.stepN(200)`);
-      await sleep(400);
+      // 1-cover: bridge, truck mid-span, two weights riding the deck as cargo
+      // (stress overlay on; a standing bridge runs cool — the glow lives in
+      // the collapse shot, where beams strain as the deck gives way).
+      await cdp.eval(`SPAN.demoBridge(); SPAN.hideTitle(); document.getElementById('btn-stress').click(); SPAN.debugAddWeight(612, 592); SPAN.debugAddWeight(668, 592); SPAN.run();`);
+      let cov = null;
+      for (let i = 0; i < 40; i++) {
+        cov = await cdp.eval(`SPAN.stepN(10)`);
+        if (cov.broken > 0 || (cov.truckX >= 590 && cov.truckX <= 710)) break;
+      }
+      console.log('cover state:', JSON.stringify(cov));
+      await cdp.eval(`SPAN.pause();`);
+      await sleep(200);
       console.log('1-cover.jpg', await cdp.shot(path.join(SHOTS, '1-cover.jpg')), 'bytes');
-      // 2-collapse: weak bridge snapping under the truck (mid-fall, debris up).
+      // 2-collapse: weak bridge caught MID-FALL. Two deck beams snap in the
+      // settle transient; the truck noses into the gap from truckY~635.
+      // Capture early in the dip (+4 steps past 634) while the truck is
+      // still tilted at the rim — 20 steps later it is a dark blob in the
+      // pit. The lose banner fires at truckY>700, far below this frame.
+      // Stress overlay is still on from the cover (do not click it again).
       await cdp.eval(`SPAN.demoWeakBridge();`);
-      await cdp.eval(`SPAN.stepN(178)`);
-      await sleep(400);
+      const col = await cdp.eval(`(function(){ var st = SPAN.state(); var n = 0; while (st.truckY <= 634 && n < 400) { st = SPAN.stepN(2); n += 2; } for (var k = 0; k < 4; k++) st = SPAN.stepN(1); SPAN.pause(); st.steps = n; return st; })()`);
+      console.log('collapse state:', JSON.stringify(col));
+      await sleep(200);
       console.log('2-collapse.jpg', await cdp.shot(path.join(SHOTS, '2-collapse.jpg')), 'bytes');
       // 3-tower: tower standing at the flag line.
       await cdp.eval(`SPAN.demoTower(); SPAN.run();`);

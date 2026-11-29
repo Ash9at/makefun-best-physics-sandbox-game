@@ -88,12 +88,16 @@ window.SPAN = window.SPAN || {};
   // ---- Debug / staging API (used by headless screenshot + verification scripts) ----
   S.state = function () {
     if (!world) return { error: 'no world' };
-    var broken = 0;
-    for (var i = 0; i < world.constraints.length; i++) if (world.constraints[i].broken) broken++;
+    var broken = world.dead.length, maxStrain = 0;
+    for (var i = 0; i < world.constraints.length; i++) {
+      var c = world.constraints[i];
+      if (c.broken) broken++;
+      if (c.type === 'beam' && c.breakStrain > 0) maxStrain = Math.max(maxStrain, c.strain / c.breakStrain);
+    }
     return {
       mode: world.mode, running: world.running, time: +world.time.toFixed(2),
       particles: world.particles.length, constraints: world.constraints.length,
-      broken: broken, debris: world.debris.length,
+      broken: broken, debris: world.debris.length, maxStrain: +maxStrain.toFixed(2),
       spent: S.partsSpent(world), budget: world.budget,
       result: world.result,
       truckX: world.truck ? Math.round((world.truck.w1.x + world.truck.w2.x) / 2) : null,
@@ -112,6 +116,11 @@ window.SPAN = window.SPAN || {};
     S.buildDemoBridge(world);
     return S.state();
   };
+  S.demoLeanBridge = function () {
+    setMode('bridge');
+    S.buildDemoLeanBridge(world);
+    return S.state();
+  };
   S.demoWeakBridge = function () {
     setMode('bridge');
     S.buildWeakBridge(world);
@@ -128,6 +137,11 @@ window.SPAN = window.SPAN || {};
     setMode('free');
     S.buildDemoMachine(world);
     world.running = true;
+    return S.state();
+  };
+  S.debugAddWeight = function (x, y) {
+    if (!world) return S.state();
+    S.addWeight(world, x, y);
     return S.state();
   };
   S.debugTruck = function () {

@@ -184,6 +184,31 @@ window.SPAN = window.SPAN || {};
     return deck;
   };
 
+  // A leaner bridge: deck + cable fans only, no under-deck truss. It works
+  // harder than the full demo bridge — the deck sags and strains visibly
+  // under the truck, which is what the stress view is for.
+  S.buildDemoLeanBridge = function (w) {
+    var y = 640, i;
+    var deck = [];
+    for (i = 0; i <= 6; i++) {
+      var x = 470 + i * (340 / 6);
+      var p = S.newParticle(x, y, { kind: 'joint', pinned: i === 0 || i === 6 });
+      p.id = w.nextId++; w.particles.push(p); deck.push(p);
+    }
+    for (i = 0; i < 6; i++) S.addBeam(w, deck[i], deck[i + 1]);
+    var cL = S.newParticle(430, 470, { kind: 'joint', pinned: true });
+    var cR = S.newParticle(850, 470, { kind: 'joint', pinned: true });
+    cL.id = w.nextId++; cR.id = w.nextId++;
+    w.particles.push(cL, cR);
+    S.addCable(w, cL, deck[1]);
+    S.addCable(w, cL, deck[2]);
+    S.addCable(w, cL, deck[3]);
+    S.addCable(w, cR, deck[3]);
+    S.addCable(w, cR, deck[4]);
+    S.addCable(w, cR, deck[5]);
+    return deck;
+  };
+
   // A deliberately weak bridge: flat deck, no bracing — it will snap mid-span.
   S.buildWeakBridge = function (w) {
     var deck = [];
@@ -240,16 +265,18 @@ window.SPAN = window.SPAN || {};
     S.addBeam(w, b1, top); S.addBeam(w, b2, top);
     S.addWeight(w, 400, 430);
     S.addThruster(w, 445, 540);
-    // A free-standing stack tower to knock over.
-    var cols = [[720, 640], [790, 640], [720, 585], [790, 585], [720, 530], [790, 530]];
+    // A free-standing stack tower to knock over. Wide stance, feet pinned and
+    // every bay diagonally braced — an unbraced bottom bay shears flat.
+    var cols = [[705, 640], [805, 640], [705, 585], [805, 585], [705, 530], [805, 530]];
     var tp = [];
     for (var i = 0; i < cols.length; i++) {
-      var p = S.newParticle(cols[i][0], cols[i][1], { kind: 'joint' });
+      var p = S.newParticle(cols[i][0], cols[i][1], { kind: 'joint', pinned: i < 2 });
       p.id = w.nextId++; w.particles.push(p); tp.push(p);
     }
     S.addBeam(w, tp[0], tp[1]); S.addBeam(w, tp[0], tp[2]); S.addBeam(w, tp[1], tp[3]);
     S.addBeam(w, tp[2], tp[3]); S.addBeam(w, tp[2], tp[4]); S.addBeam(w, tp[3], tp[5]);
     S.addBeam(w, tp[4], tp[5]); S.addBeam(w, tp[2], tp[5]); S.addBeam(w, tp[3], tp[4]);
+    S.addBeam(w, tp[0], tp[3]); S.addBeam(w, tp[1], tp[2]);
     // Loose wrecking balls.
     S.addWeight(w, 930, 610);
     S.addWeight(w, 985, 626);
