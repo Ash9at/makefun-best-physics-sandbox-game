@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spanwright — 14 parts, 3 goals, stress that glows before it snaps</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #1b2430; height: 100%; overflow: hidden;
+    font-family: "Trebuchet MS", Verdana, sans-serif; }
+  #wrap { position: relative; width: 1280px; height: 720px; margin: 0 auto; }
+  canvas { display: block; width: 1280px; height: 720px; background: #87b5d6; cursor: crosshair; }
+  .bar { position: absolute; left: 0; right: 0; display: flex; gap: 6px; align-items: center;
+    padding: 6px 8px; box-sizing: border-box; color: #fff; user-select: none; }
+  #topbar { top: 0; background: rgba(20, 30, 44, 0.85); font-size: 14px; }
+  #toolbar { bottom: 0; background: rgba(20, 30, 44, 0.88); }
+  .bar button { font: inherit; font-size: 13px; font-weight: bold; color: #fff; cursor: pointer;
+    background: #3a5a7c; border: 2px solid #5b7fa3; border-radius: 6px; padding: 6px 9px; }
+  .bar button:hover { background: #4a6f96; }
+  .bar button.on { background: #e08a1e; border-color: #ffc46b; color: #1b2430; }
+  .bar button:disabled { opacity: 0.45; cursor: default; }
+  .bar .sep { width: 2px; height: 22px; background: #5b7fa3; margin: 0 2px; }
+  .bar .spacer { flex: 1; }
+  #hud { font-size: 13px; color: #cfe3f5; white-space: nowrap; }
+  #hud b { color: #ffd27a; }
+  #banner { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%);
+    background: rgba(20, 40, 20, 0.92); border: 3px solid #7fd67f; color: #d8ffd8;
+    font-size: 30px; font-weight: bold; padding: 18px 34px; border-radius: 12px; display: none;
+    text-align: center; line-height: 1.35; z-index: 5; }
+  #banner small { display: block; font-size: 16px; color: #bfe9bf; }
+  #title { position: absolute; inset: 0; background: rgba(12, 20, 30, 0.82); color: #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 10; }
+  #title h1 { font-size: 54px; margin: 0 0 4px; letter-spacing: 2px; color: #ffd27a; }
+  #title h2 { font-size: 18px; margin: 0 0 22px; font-weight: normal; color: #cfe3f5; }
+  #title .modes { display: flex; gap: 14px; }
+  #title .mode { width: 240px; background: #2c4258; border: 2px solid #5b7fa3; border-radius: 10px;
+    padding: 16px; cursor: pointer; text-align: left; }
+  #title .mode:hover { border-color: #ffc46b; background: #35506b; }
+  #title .mode b { font-size: 20px; display: block; margin-bottom: 6px; color: #ffd27a; }
+  #title .mode span { font-size: 13px; color: #dbe9f5; line-height: 1.4; display: block; }
+  #title p.how { margin-top: 22px; font-size: 13px; color: #9fb8cc; max-width: 760px;
+    text-align: center; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="1280" height="720"></canvas>
+  <div id="topbar" class="bar">
+    <span id="modename" style="font-weight:bold">Spanwright</span>
+    <span class="sep"></span>
+    <span id="hud">Budget <b id="budget">–</b> &nbsp;·&nbsp; Parts <b id="parts">0</b> &nbsp;·&nbsp; <span id="goaltext"></span></span>
+    <span class="spacer"></span>
+    <button id="btn-run" title="Run / pause the simulation (Space)">▶ Run</button>
+    <button id="btn-reset" title="Reset the current goal (R)">Reset</button>
+    <button id="btn-stress" title="Show stress numbers on beams">Stress: off</button>
+    <button id="btn-sound" title="Toggle sound">Sound: on</button>
+    <button id="btn-menu" title="Back to the title screen">Menu</button>
+  </div>
+  <div id="toolbar" class="bar"></div>
+  <div id="banner"></div>
+  <div id="title">
+    <h1>SPANWRIGHT</h1>
+    <h2>14 parts · 3 goals · stress that glows before it snaps</h2>
+    <div class="modes">
+      <div class="mode" data-mode="bridge"><b>🌉 Bridge the Gap</b><span>Span the gorge with beams and cables, then drive the mail truck across. Watch the red glow — that joint is about to snap.</span></div>
+      <div class="mode" data-mode="tower"><b>🗼 Tower to the Sky</b><span>Build a tower that reaches the red flag line and holds steady for 2 seconds. Bracing beats height.</span></div>
+      <div class="mode" data-mode="free"><b>🎡 Free Play</b><span>No budget, no goal. Build wild machines — wheels, thrusters, weights — and break them on purpose.</span></div>
+    </div>
+    <p class="how">Pick a tool below, click-drag to place beams and cables (they snap to nearby joints).
+    Click a joint to anchor it. Space runs the simulation, R resets. A joint glows red as it nears
+    its breaking strain — reinforce it or watch it fall.</p>
+  </div>
+</div>
+<script src="js/physics.js"></script>
+<script src="js/parts.js"></script>
+<script src="js/world.js"></script>
+<script src="js/render.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
